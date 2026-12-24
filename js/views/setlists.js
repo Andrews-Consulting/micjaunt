@@ -19,7 +19,7 @@
 // Coming back to the scope within five minutes reopens the list (R60).
 import { db, request } from '../db.js';
 import {
-  el, viewEl, confirmAction, openScreen, closeScreen, replaceScreen, renderingBack, screenTicket, screenStillShowing, icon, ICONS,
+  el, setChip, viewEl, confirmAction, openScreen, closeScreen, replaceScreen, renderingBack, screenTicket, screenStillShowing, icon, ICONS,
 } from '../ui.js';
 import * as dock from '../dock.js';
 import { dragToReorder } from '../drag.js';
@@ -350,11 +350,12 @@ async function renderSetlist(id, message = '', focusId = null) {
   // Tonight's set at the right of the top line, which stays put while the
   // songs scroll: whose set + and ✓ change, and how many songs it has now.
   // A tap opens that list in this one's place.
-  const tonightName = el('span', { class: 'tonight-name' });
-  const tonightBar = el('button', {
+  // The same box as on Songs (setChip, js/ui.js).
+  const tonightChip = setChip('button', {
     class: 'tonight-bar', type: 'button',
     onclick: () => { if (tonight && tonight.id != null && !isTonight()) replaceScreen(() => renderSetlist(tonight.id)); },
-  }, el('span', { class: 'tonight-where', text: night.venue ? `Tonight at ${night.venue.name}` : 'Tonight\'s set' }), tonightName);
+  });
+  const tonightBar = tonightChip.node;
 
   // "Find songs" (R57, R75): the Songs scope with this list as the working
   // list at the venue chosen on Tonight, where + adds songs to it; tonight's
@@ -965,8 +966,8 @@ async function renderSetlist(id, message = '', focusId = null) {
     tonightBar.hidden = !set;
     tonightBar.disabled = isTonight();
     if (set) {
-      tonightName.textContent = isTonight() ? 'This list'
-        : `${set.name} · ${plural(setlistSongs(set, songsById).length, 'song', 'songs')}`;
+      tonightChip.set(night.venue && night.venue.name, isTonight() ? 'This list'
+        : `${set.name} · ${plural(setlistSongs(set, songsById).length, 'song', 'songs')}`);
     }
     legend.hidden = !inList.length || isTonight();
     list.replaceChildren(...shown.map((song) => songRow(song, !!text)));

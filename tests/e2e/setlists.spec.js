@@ -475,7 +475,8 @@ test.describe('Setlists', () => {
     await expect(tonightToggle(page, 'Dancing Queen')).toHaveText('+');
     // The top line says whose set + adds to, and a tap on it opens that list.
     const bar = page.locator('.tonight-bar');
-    await expect(bar).toHaveText('Tonight at The CrownCrown Saturdays · 1 song');
+    await expect(bar).toHaveText('The Crown · Crown Saturdays · 1 song');
+    await expect(bar).toHaveClass(/set-chip/); // the same box as at the top of Songs
     expect((await bar.boundingBox()).y).toBeLessThan((await make.boundingBox()).y);
     await tonightToggle(page, 'Dancing Queen').click();
     await expect(bar).toContainText('Crown Saturdays · 2 songs');
@@ -483,7 +484,7 @@ test.describe('Setlists', () => {
     await expect(bar).toContainText('Crown Saturdays · 1 song');
     await bar.click();
     await expect(page.getByRole('heading', { level: 2, name: 'Crown Saturdays' })).toBeVisible();
-    await expect(bar).toHaveText('Tonight at The CrownThis list');
+    await expect(bar).toHaveText('The Crown · This list');
     await expect(bar).toBeDisabled();
     await backToSetlists(page);
     await openSetlist(page, 'Crowd pleasers');

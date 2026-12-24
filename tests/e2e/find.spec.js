@@ -40,7 +40,7 @@ test.describe('Find', () => {
     await atVenue(page, 'Overall');
     await openScope(page, 'Tonight');
     await expect(venueSelect(page)).toHaveValue('');
-    await expect(venueSelect(page).locator('option')).toHaveText(['Anchor', 'The Crown', 'Overall', 'Manage venues…']);
+    await expect(venueSelect(page).locator('option')).toHaveText(['Anchor', 'The Crown', 'Overall', 'Add venue…', 'Manage venues…']);
     await expectTapTarget(venueSelect(page));
     await openScope(page, 'Songs');
     await expect(sungLine(page, 'Valerie')).toHaveText(hereText(3, '5 Nov'));
@@ -109,7 +109,7 @@ test.describe('Find', () => {
     await expect(sungLine(page, 'Valerie')).toHaveText(hereText(1, '1 Oct'));
     await openScope(page, 'Tonight');
     await expect(venueSelect(page)).toHaveValue('');
-    await expect(venueSelect(page).locator('option')).toHaveText(['The Crown', 'Overall', 'Manage venues…']);
+    await expect(venueSelect(page).locator('option')).toHaveText(['The Crown', 'Overall', 'Add venue…', 'Manage venues…']);
     await openScope(page, 'Songs');
     await reloadList(page, 1);
     await atVenue(page, 'Overall');

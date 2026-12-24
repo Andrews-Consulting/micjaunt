@@ -1,6 +1,6 @@
 // Tonight (Design B): the home scope, for working tonight's set at a venue.
-// The header has the venue menu (every venue, Overall and "Manage venues…";
-// R37), the date, and the Set menu (every setlist grouped for this venue, any
+// The header has the venue menu (every venue, Overall, "Add venue…" and
+// "Manage venues…"; R37, R40), the date, and the Set menu (every setlist grouped for this venue, any
 // venue and other venues, then "New list for tonight…"; R47, R56).
 // Tonight's set is designated per venue (R75) and remembered in meta: on a
 // list's screen under Lists, by "New list for tonight…", by "Use for
@@ -27,7 +27,7 @@ import {
   el, viewEl, openScreen, closeScreen, screenTicket, screenStillShowing, icon, ICONS,
 } from '../ui.js';
 import * as dock from '../dock.js';
-import { singStats, sortVenues, todayLocalISO, plural } from '../lib/stats.js';
+import { singStats, sortVenues, venueNameError, todayLocalISO, plural } from '../lib/stats.js';
 import { titleOrder } from '../lib/find.js';
 import { filterSongs } from '../lib/search.js';
 import {
@@ -50,6 +50,7 @@ const MATCH_LIMIT = 8;
 // The venue menu's values for Overall and for "Manage venues…".
 const OVERALL = '';
 const MANAGE_VENUES = 'manage';
+const ADD_VENUE = 'add';
 // The Set menu's last option, which starts a new list for tonight (R47), and
 // its value for Overall's list before it is first saved (R56).
 const NEW_LIST = 'new';
@@ -194,7 +195,7 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
   if (!stillCurrent(token, ticket)) return;
   const songs = titleOrder(songRecords);
   const songsById = new Map(songs.map((s) => [s.id, s]));
-  const venues = sortVenues(venueRecords);
+  let venues = sortVenues(venueRecords); // and any added from the venue menu
   const meta = new Map(metaRecords.map((r) => [r.key, r.value])); // kept in step with what is saved
   const hasCatalog = catalogCount > 0;
   // Kept in step with every sing and setlist this screen saves.
@@ -248,20 +249,83 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
     venueSelect.replaceChildren(
       ...venues.map((v) => el('option', { value: String(v.id), text: v.name })),
       el('option', { value: OVERALL, text: 'Overall' }),
-      el('option', { value: MANAGE_VENUES, text: venues.length ? 'Manage venues…' : 'Add a venue…' }));
+      el('option', { value: ADD_VENUE, text: 'Add venue…' }),
+      venues.length ? el('option', { value: MANAGE_VENUES, text: 'Manage venues…' }) : null);
     venueSelect.value = state.venueId == null ? OVERALL : String(state.venueId);
     venueText.textContent = currentVenue()?.name ?? 'Overall';
   }
 
-  let venueChange = 0; // the newest venue choice, so a slow one never wins
-  venueSelect.addEventListener('change', async () => {
+  // "Add venue…" (2026-12-24): a form for the name under the top line; the
+  // new venue becomes the one chosen, since that is why it is added here.
+  // Renaming and deleting stay on the venue list ("Manage venues…", R40).
+  const venueSlot = el('div', { class: 'venue-slot' });
+  let addingVenue = false; // stops a double tap from adding twice
+
+  function showVenueForm(open) {
+    if (!open) {
+      venueSlot.replaceChildren();
+      return;
+    }
+    const nameInput = el('input', { name: 'name', required: '', autocomplete: 'off' });
+    const error = el('p', { class: 'error', role: 'alert' });
+    // novalidate: an empty name gets the same inline error as a taken one.
+    const form = el('form', { class: 'card stack venue-form', 'aria-label': 'Add a venue', novalidate: '' },
+      el('label', { text: 'Venue name' }, nameInput),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn primary', type: 'submit', text: 'Add venue' }),
+        el('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => showVenueForm(false) })),
+      error);
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') showVenueForm(false); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (addingVenue) return;
+      const problem = venueNameError(nameInput.value, venues);
+      if (problem) {
+        error.textContent = problem;
+        nameInput.focus();
+        return;
+      }
+      const name = nameInput.value.trim();
+      addingVenue = true;
+      let id;
+      try {
+        id = await db.add('venues', { name });
+      } catch (err) {
+        error.textContent = `Could not save the venue. ${(err && err.message) || err}`;
+        return;
+      } finally {
+        addingVenue = false;
+      }
+      if (!root.isConnected) return;
+      const venue = { id, name };
+      venues = sortVenues([...venues, venue]);
+      showVenueForm(false);
+      if (await chooseVenue(venue)) say(`Added “${name}”. It is tonight's venue.`);
+    });
+    venueSlot.replaceChildren(form);
+    nameInput.focus();
+  }
+
+  venueSelect.addEventListener('change', () => {
+    if (venueSelect.value === ADD_VENUE) {
+      fillVenueSelect(); // the menu shows the venue still chosen
+      showVenueForm(true);
+      return;
+    }
     if (venueSelect.value === MANAGE_VENUES) {
       fillVenueSelect();
       openScreen(() => renderVenues()); // the venue list, with add, rename and delete (R40)
       return;
     }
+    showVenueForm(false);
+    chooseVenue(venues.find((v) => String(v.id) === venueSelect.value) || null);
+  });
+
+  // The venue chosen (null for Overall): remembered, with its own tonight's
+  // set. Resolves true once it shows, false when it failed or was overtaken.
+  let venueChange = 0; // the newest venue choice, so a slow one never wins
+  async function chooseVenue(venue) {
     const ticket2 = ++venueChange;
-    const venue = venues.find((v) => String(v.id) === venueSelect.value) || null;
     state.venueId = venue ? venue.id : null;
     setWorkingList(null); // another venue shows its own tonight's set (R75)
     db.put('meta', { key: VENUE_KEY, value: state.venueId })
@@ -271,9 +335,9 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
       ({ set, setlists } = await openCurrentSet(venue, setlists, meta));
     } catch (err) {
       failed(err);
-      return;
+      return false;
     }
-    if (ticket2 !== venueChange || !root.isConnected) return;
+    if (ticket2 !== venueChange || !root.isConnected) return false;
     if (set.id != null) meta.set(currentSetlistKey(state.venueId), set.id);
     state.set = set;
     state.shown = set;
@@ -281,7 +345,8 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
     stats = singStats(sings, state.venueId);
     say('');
     drawAll();
-  });
+    return true;
+  }
 
   // ---- Set (R47, R56) ----
 
@@ -843,7 +908,7 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
         el('span', { class: 'menu-line' }, setText, icon(ICONS.chevron, { size: 16 }))),
       setSelect));
   const root = el('div', { class: 'tonight' },
-    header, showingBox, status, strip, upBox, afterHead, afterList, empty, plainEmpty);
+    header, venueSlot, showingBox, status, strip, upBox, afterHead, afterList, empty, plainEmpty);
 
   viewEl.replaceChildren(root);
   drawAll();
