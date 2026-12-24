@@ -101,17 +101,46 @@ test.describe('Holding a place', () => {
     await expect.poll(async () => (await readStore(page, 'setlists')).find((s) => s.id === setlistId).songIds)
       .toEqual([songIds.Valerie, songIds.Africa, songIds['Dancing Queen'], songIds['Mr. Brightside']]);
 
-    // Arrow keys on the handle move the song too, but never above Up next; the order survives a reload.
+    // Arrow keys on the handle move the song too.
     await handle.focus();
-    await page.keyboard.press('ArrowUp');
-    await expect(titles).toHaveText(['Africa', 'Dancing Queen', 'Mr. Brightside']);
     await page.keyboard.press('ArrowDown');
     await expect(titles).toHaveText(['Dancing Queen', 'Africa', 'Mr. Brightside']);
     await expect(handle).toBeFocused();
     await expect.poll(async () => (await readStore(page, 'setlists')).find((s) => s.id === setlistId).songIds)
       .toEqual([songIds.Valerie, songIds['Dancing Queen'], songIds.Africa, songIds['Mr. Brightside']]);
+
+    // Up from second place takes Up next, and the old Up next becomes 02
+    // (2026-12-24: a set is ordered before the night, Up next included).
+    const upTitle = page.locator('.up-next .up-title');
+    await list.getByRole('button', { name: 'Move Dancing Queen', exact: true }).focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(upTitle).toHaveText('Dancing Queen');
+    await expect(titles).toHaveText(['Valerie', 'Africa', 'Mr. Brightside']);
+
+    // A row dragged onto the Up next card, which lights up, takes Up next too.
+    // Short of the card (over "After that") it only goes to the top of the rows.
+    const last = list.getByRole('button', { name: 'Move Mr. Brightside', exact: true });
+    await last.scrollIntoViewIfNeeded();
+    const grab = await last.boundingBox();
+    const card = page.locator('.up-next');
+    const cardBox = await card.boundingBox();
+    await page.mouse.move(x, grab.y + grab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, cardBox.y + cardBox.height + 6, { steps: 10 });
+    await expect(card).not.toHaveClass(/\bdrop-target\b/);
+    await page.mouse.move(x, cardBox.y + cardBox.height - 10, { steps: 4 });
+    await expect(card).toHaveClass(/\bdrop-target\b/);
+    await page.mouse.up();
+    await expect(upTitle).toHaveText('Mr. Brightside');
+    await expect(page.locator('.up-next')).not.toHaveClass(/\bdrop-target\b/);
+    await expect(titles).toHaveText(['Dancing Queen', 'Valerie', 'Africa']);
+    const order = [songIds['Mr. Brightside'], songIds['Dancing Queen'], songIds.Valerie, songIds.Africa];
+    await expect.poll(async () => (await readStore(page, 'setlists')).find((s) => s.id === setlistId).songIds).toEqual(order);
+
+    // The order survives a reload.
     await page.reload();
     await expectTab(page, 'Tonight');
-    await expect(titles).toHaveText(['Dancing Queen', 'Africa', 'Mr. Brightside']);
+    await expect(upTitle).toHaveText('Mr. Brightside');
+    await expect(titles).toHaveText(['Dancing Queen', 'Valerie', 'Africa']);
   });
 });

@@ -865,6 +865,8 @@ label.check > input[type="checkbox"] {
   border-radius: 16px;
   background: var(--surface);
 }
+/* A row dragged onto the card will take Up next when dropped (js/drag.js). */
+.up-next.drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .up-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .up-head h2 { font-size: 0.8125rem; font-weight: 600; color: var(--accent); }
 .key-badge {
