@@ -44,8 +44,19 @@ function edgeStep(y, top, bottom, startY) {
   return 0;
 }
 
-export function dragToReorder({ list, li, handle, onDrop, onCancel }) {
-  let drag = null; // { pointerId, grabY, startY, y, shift, frame } while dragging
+//
+// `above` (2026-12-24) returns something over the list that a row can be
+// dropped on, Tonight's Up next card: with the pointer on it the row leaves the
+// top of the list to sit over it, it takes the class "drop-target", and a
+// drop there calls onDrop(-1).
+export function dragToReorder({ list, li, handle, onDrop, onCancel, above = null }) {
+  let drag = null; // { pointerId, grabY, startY, y, shift, frame, over } while dragging
+
+  function setOver(over) {
+    if (!!drag.over === over) return;
+    drag.over = over;
+    if (drag.card) drag.card.classList.toggle('drop-target', over);
+  }
 
   // Past the middle of the row below (or above), that row moves to the other
   // side; the lifted row follows the pointer from wherever it now sits, but
@@ -61,7 +72,15 @@ export function dragToReorder({ list, li, handle, onDrop, onCancel }) {
     }
     const home = li.getBoundingClientRect().top - drag.shift; // where the row sits in the list
     const ends = list.getBoundingClientRect();
-    const wanted = Math.max(ends.top, Math.min(y - drag.grabY, ends.bottom - li.offsetHeight));
+    const card = above ? above() : null;
+    if (drag.card !== card) {
+      setOver(false); // the card was drawn again mid-drag
+      drag.card = card;
+    }
+    const target = card && card.isConnected ? card.getBoundingClientRect() : null;
+    setOver(!!target && target.height > 0 && y < target.bottom);
+    const top = drag.over ? target.top : ends.top;
+    const wanted = Math.max(top, Math.min(y - drag.grabY, ends.bottom - li.offsetHeight));
     drag.shift = wanted - home;
     li.style.transform = `translateY(${drag.shift}px)`;
   }
@@ -112,11 +131,13 @@ export function dragToReorder({ list, li, handle, onDrop, onCancel }) {
   function end(e, drop) {
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (drag.frame) cancelAnimationFrame(drag.frame);
+    const { over } = drag;
+    setOver(false);
     drag = null;
     li.classList.remove('dragging');
     li.style.transform = '';
     const index = [...list.children].indexOf(li);
-    if (drop && index !== -1) onDrop(index, document.activeElement === handle);
+    if (drop && index !== -1) onDrop(over ? -1 : index, document.activeElement === handle);
     else onCancel();
   }
   handle.addEventListener('pointerup', (e) => end(e, true));

@@ -635,8 +635,10 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
     }, surface, panel);
     dragToReorder({
       list: afterList, li, handle,
+      // Dropped on the Up next card (-1), the song becomes Up next.
       onDrop: (index, hadFocus) => moveTo(song, plain ? index : index + 1, hadFocus),
       onCancel: drawSet,
+      above: plain ? null : () => upBox.querySelector('.up-next'),
     });
     swipeToReveal({
       li, surface, panel,
@@ -687,11 +689,13 @@ export async function renderTonight({ message = '', focusId = null } = {}) {
     });
   }
 
-  // A drop or an arrow key (R61): the song goes to `index` in the list shown,
-  // but in tonight's set never above Up next, which the KJ already has. Drawn
-  // at once, then saved.
+  // A drop or an arrow key (R61): the song goes to `index` in the list shown.
+  // In tonight's set index 0 is Up next: a row dropped on the card, or moved
+  // up from second place, takes it and the old Up next becomes 02 (owner,
+  // 2026-12-24, for ordering a set before the night; until then nothing went
+  // above Up next). The card itself has no handle. Drawn at once, then saved.
   async function moveTo(song, index, refocus) {
-    if (index < (showingTonight() ? 1 : 0)) return;
+    if (index < 0) return;
     const list = state.shown;
     const next = moveSongId(list, song.id, index, songsById);
     const same = next.songIds.every((id, i) => id === list.songIds[i]);
