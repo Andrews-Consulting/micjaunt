@@ -22,6 +22,25 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+// The set box at the right of a screen's top line, the same on Songs and on a
+// list's screen, and made like Tonight's Set menu: the venue in small capitals
+// ("SET · THE CROWN", the "Set" is the stylesheet's) over "Friday · 2 songs".
+// The hidden " · " makes its text read "The Crown · Friday · 2 songs".
+//   const chip = setChip('p', { class: 'find-context' });  chip.set('The Crown', 'Friday · 2 songs')
+export function setChip(tag = 'p', props = {}) {
+  const cap = el('span', { class: 'cap' });
+  const line = el('span', { class: 'chip-line' });
+  const node = el(tag, { ...props, class: `set-chip ${props.class || ''}`.trim() },
+    cap, el('span', { class: 'visually-hidden', text: ' · ' }), line);
+  return {
+    node,
+    set(venueName, text) {
+      cap.textContent = venueName || 'Overall';
+      line.textContent = text;
+    },
+  };
+}
+
 // The <main> element every view renders into.
 export const viewEl = document.getElementById('view');
 

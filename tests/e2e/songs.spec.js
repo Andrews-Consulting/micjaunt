@@ -94,14 +94,14 @@ test.describe('Songs', () => {
     // (a Home Screen app on iOS shrinks the whole window): html[data-kb] is set
     // and the Songs header folds away so the matches get the room.
     await expect(page.locator('html[data-kb]')).toHaveCount(1);
-    await expect(page.locator('.songs-view > .find-context')).toBeHidden();
+    await expect(page.locator('.songs-view > .songs-head')).toBeHidden();
     await expect(page.locator('.songs-view > .filter-line')).toBeHidden();
     await expect(page.getByText('2 of 3 songs')).toBeVisible();
     await expect(first).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator('html[data-kb]')).toHaveCount(0);
-    await expect(page.locator('.songs-view > .find-context')).toBeVisible();
+    await expect(page.locator('.songs-view > .songs-head')).toBeVisible();
   });
 
   test('R10: a space typed at the end of the search asks for whole words, on Songs and on Tonight', async ({ page }) => {

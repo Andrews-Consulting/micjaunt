@@ -19,7 +19,7 @@
 // found nothing, open the add form as a sheet (js/views/songs.js).
 import { db, CATALOG_STORE } from '../db.js';
 import {
-  el, viewEl, openScreen, closeScreen, screenTicket, screenStillShowing, renderingBack, icon, ICONS,
+  el, setChip, viewEl, openScreen, closeScreen, screenTicket, screenStillShowing, renderingBack, icon, ICONS,
 } from '../ui.js';
 import * as dock from '../dock.js';
 import {
@@ -648,12 +648,14 @@ export async function renderSongs({
   // ---- The working list (R47, R56, R75), chosen on Tonight or by Find songs ----
 
   // Which venue and set the + works on: "The Crown · Friday · 2 songs".
-  const context = el('p', { class: 'find-context' });
+  // The set box at the right of the top line, as on a list's screen (setChip, js/ui.js).
+  const contextChip = setChip('p', { class: 'find-context' });
+  const context = contextChip.node;
 
   function syncContext() {
     const venue = currentVenue();
     const n = setlistSongs(state.set, songsById).length;
-    context.textContent = `${venue ? venue.name : 'Overall'} · ${state.set.name} · ${plural(n, 'song', 'songs')}`;
+    contextChip.set(venue && venue.name, `${state.set.name} · ${plural(n, 'song', 'songs')}`);
   }
 
   // Overall's list once its first song saved it (R56).
@@ -1042,7 +1044,8 @@ export async function renderSongs({
 
   // The My songs | KaraFun switch heads the scope once a catalog is loaded (R67).
   const root = el('div', { class: 'songs-view' },
-    context,
+    // The top line, as on Lists and History: the scope's name, then the set box.
+    el('header', { class: 'songs-head' }, el('h2', { text: 'Songs' }), context),
     status,
     hasCatalog ? sourceSwitch : null,
     el('div', { class: 'pick-row' }, count, pickButton, pickNote),

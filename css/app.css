@@ -67,7 +67,7 @@ body { height: var(--vvh, 100%); }
 /* With the keyboard up (html[data-kb], set by js/dock.js when the visible
    height drops well below the window's) the Songs scope folds its header
    away, so the first matches sit in the little room left above the field. */
-html[data-kb] .songs-view > .find-context,
+html[data-kb] .songs-view > .songs-head,
 html[data-kb] .songs-view > .filter-line { display: none; }
 html[data-kb] .songs-view > .source-switch { margin-bottom: 6px; } /* stays: it is how the catalog is reached */
 html[data-kb] .songs-view > .pick-row { margin: 0 0 6px; }
@@ -594,14 +594,36 @@ label.check > input[type="checkbox"] {
 /* ---- Songs scope: tonight's set and the + per row (R47, R48) ---- */
 
 /* Which venue and set the + works on: "The Crown · Friday · 2 songs". */
-.find-context {
+/* The top line of Songs: its name at the left, as on Lists and History, and
+   the set box at the right. */
+.songs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.songs-head h2 { margin: 0; font-size: 1.75rem; font-weight: 600; letter-spacing: -0.01em; }
+
+/* The set box at the right of a top line (setChip, js/ui.js), on Songs and on
+   a list's screen: the box of Tonight's Set menu (.set-menu .menu-face), with
+   the venue in the small capitals where Tonight says "Set". */
+.set-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 68%;
   margin: 0;
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
 }
+.set-chip > .cap, .set-chip > .chip-line { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set-chip > .cap { font-size: 0.6875rem; letter-spacing: 0.08em; }
+.set-chip > .cap::before { content: 'Set · '; }
+.set-chip > .chip-line { font-size: 0.9375rem; font-weight: 600; }
 
 /* What the last tap did: "Added “Jolene” to your songs." */
 .night-status, .tonight-status { color: var(--accent); overflow-wrap: anywhere; }
@@ -633,6 +655,8 @@ label.check > input[type="checkbox"] {
 /* ---- Tonight (Design B; R47–R50, R56, R61) ---- */
 
 .tonight { display: flex; flex-direction: column; gap: 10px; }
+/* Where "Add venue…" opens its form; no gap while it is closed. */
+.venue-slot:empty { display: none; }
 
 /* The venue (big, with a chevron) and the date at the left, the Set box at
    the right. Each menu is a native <select> laid over its face, so a tap
@@ -1362,7 +1386,7 @@ body[data-screen="kj"] main { padding: 0; max-width: none; }
   justify-content: space-between;
   gap: 12px;
   margin: 0 -16px;
-  padding: 0 16px;
+  padding: 2px 16px; /* the strip above overlaps a pixel of this, not the set box's border */
   background: var(--bg);
 }
 /* Covers <main>'s padding above the line, where rows would show while it is stuck. */
@@ -1377,27 +1401,10 @@ body[data-screen="kj"] main { padding: 0; max-width: none; }
 }
 html[data-kb] .list-topbar { position: static; }
 .list-topbar .back { flex: none; align-self: center; }
-.tonight-bar {
-  min-width: 0;
-  min-height: var(--tap);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: right;
-  cursor: pointer;
-}
+/* The set box (.set-chip) is a button here: a tap opens tonight's set. */
+.tonight-bar { cursor: pointer; }
 .tonight-bar:disabled { cursor: default; opacity: 1; }
 .tonight-bar:not(:disabled):active { opacity: 0.6; }
-.tonight-bar > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tonight-where { font-family: var(--mono); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
-.tonight-name { font-size: 0.875rem; font-weight: 600; }
 @media print { .list-topbar { display: none !important; } }
 /* Why merging is off, under the row. */
 .merge-note { margin: 0; font-size: 0.875rem; }
