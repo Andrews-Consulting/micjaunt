@@ -73,12 +73,12 @@ const TONIGHT_STEPS = [
   'Type in the field to add a song to the list shown, from your songs or from KaraFun.',
 ];
 
-// With no venue yet the venue menu offers "Add a venue…"; it reads
-// "Manage venues…" once there is one.
+// The venue menu's "Add venue…" adds a venue and makes it tonight's;
+// "Manage venues…" (rename, delete) joins it once there is one.
 export const FIRST_STEPS = [
   ['Settings', 'load the KaraFun catalog if you use KaraFun venues (download the CSV in Safari first). Optional.'],
   ['Songs', 'add a few songs. Add a song, the KaraFun switch, or Import songs from CSV in Settings.'],
-  ['Tonight', 'open the venue menu, Add a venue… (later Manage venues…), add your venue, then pick it.'],
+  ['Tonight', 'open the venue menu, choose Add venue… and name your venue. It becomes tonight\'s venue.'],
   ['Tonight', 'type a song title in the field and tap + to put it on tonight\'s list to sing. '
     + 'New list for tonight… in the Set menu starts a fresh dated list.'],
   ['Tonight','After a song, tap Sang it.  The next song appears for the KJ.'],

@@ -3,7 +3,8 @@
 //   npm run screenshots                 # all devices and themes
 //   DEVICE=iphone THEME=dark npm run screenshots
 //
-// Writes screenshots/<device>/<theme>/<nn>-<screen>.png. Starts its own copy
+// Writes screenshots/<device>/<theme>/<nn>-<screen>.png, and from the dark
+// iPhone run the guide's pictures in help/img too. Starts its own copy
 // of tools/serve.js on PORT (default 8004) so it never collides with a running
 // server or test run. Each run starts from an empty database and seeds the
 // same realistic library, so two runs can be compared image by image.
@@ -200,6 +201,13 @@ const SCREENS = [
   }],
 ];
 
+// The screens the guide at help/ shows, and the file each is saved as in help/img.
+const HELP_IMAGES = {
+  tonight: 'tonight', 'tonight-row': 'tonight-swipe', 'kj-after-sang-it': 'kj', songs: 'songs',
+  'songs-filters': 'songs-filters', song: 'song', history: 'history', lists: 'lists', setlist: 'list',
+  settings: 'settings', help: 'help',
+};
+
 async function shoot(deviceKey, theme) {
   const { browser: type, profile } = DEVICES[deviceKey];
   const browser = await type.launch();
@@ -210,6 +218,9 @@ async function shoot(deviceKey, theme) {
     try {
       localStorage.setItem('theme', t);
       localStorage.setItem('welcomeSeenAt', '2026-01-01T00:00:00.000Z');
+      // No install banners over the screens (js/reminder.js): Later was tapped on both.
+      localStorage.setItem('moveBannerSnoozedUntil', '2099-01-01T00:00:00.000Z');
+      localStorage.setItem('browserBannerSnoozedUntil', '2099-01-01T00:00:00.000Z');
     } catch { /* ignore */ }
   }, theme);
 
@@ -229,6 +240,13 @@ async function shoot(deviceKey, theme) {
     const file = path.join(dir, `${String(n).padStart(2, '0')}-${name}.png`);
     await page.screenshot({ path: file });
     console.log(path.relative(ROOT, file));
+    // The guide's pictures (help/img) are the dark iPhone screens at one image
+    // pixel per CSS pixel, 390 x 664.
+    if (deviceKey === 'iphone' && theme === 'dark' && HELP_IMAGES[name]) {
+      const helpFile = path.join(ROOT, 'help', 'img', `${HELP_IMAGES[name]}.png`);
+      await page.screenshot({ path: helpFile, scale: 'css' });
+      console.log(path.relative(ROOT, helpFile));
+    }
   }
   await browser.close();
 }
