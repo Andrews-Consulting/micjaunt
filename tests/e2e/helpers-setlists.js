@@ -174,8 +174,26 @@ export function previewTitles(page) {
   return suggestPreview(page).getByRole('list', { name: 'Suggested songs' }).locator('.title');
 }
 
+// The form's heading, which unfolds it: one line until tapped on a list with songs.
+export function suggestToggle(page) {
+  return suggestForm(page).getByRole('button', { name: 'Suggest songs', exact: true });
+}
+
+// Unfolds the form if it is folded.
+export async function openSuggest(page) {
+  const toggle = suggestToggle(page);
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+// The form's button that makes the preview.
+export function suggestButton(page) {
+  return suggestForm(page).getByRole('button', { name: 'Suggest', exact: true });
+}
+
 // Picks 'Match this list' or 'Mix it up'.
 export async function suggestMode(page, name) {
+  await openSuggest(page);
   const choice = suggestForm(page).getByRole('radio', { name, exact: true });
   await choice.check();
   await expect(choice).toBeChecked();
@@ -185,8 +203,9 @@ export async function suggestMode(page, name) {
 // songs and waits for a preview of `count` songs. Returns their titles.
 export async function suggest(page, howMany, count) {
   const form = suggestForm(page);
+  await openSuggest(page);
   if (howMany !== undefined) await form.getByLabel('How many').fill(String(howMany));
-  await form.getByRole('button', { name: 'Suggest songs' }).click();
+  await suggestButton(page).click();
   await expect(suggestPreview(page).getByRole('heading')).toHaveText(`Suggested · ${count}`);
   await expect(previewTitles(page)).toHaveCount(count);
   return previewTitles(page).allTextContents();

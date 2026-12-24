@@ -227,14 +227,33 @@ function isFormField(node) {
 // focus. On an iPhone a tap on the form's Save blurs the field first and
 // delivers the click after: bringing the dock back in between put it under
 // the finger, and the click went to the dock instead of Save (2026-11-17).
+//
+// The field is brought into view once for each field and visible height, and
+// by scrolling <main> alone. scrollIntoView() on every viewport event looped
+// on an iPhone for a field at the end of the screen (a list's "How many",
+// 2026-12-23): <main> could not center it, so Safari moved the page instead,
+// fit() moved it back, and that scroll called for the field again.
+let placed = null; // { field, height } as last brought into view
+
 function placeFormField(kb) {
   const root = document.documentElement;
   const active = document.activeElement;
   if (!kb || dockEl.contains(active)) {
     root.removeAttribute('data-kb-form');
+    placed = null;
   } else if (isFormField(active)) {
     root.setAttribute('data-kb-form', '');
-    active.scrollIntoView({ block: 'center' });
+    const height = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
+    if (placed && placed.field === active && placed.height === height) return;
+    placed = { field: active, height };
+    const main = active.closest('.sheet-layer') ? null : active.closest('main');
+    if (!main) {
+      active.scrollIntoView({ block: 'center' });
+      return;
+    }
+    const box = active.getBoundingClientRect();
+    const frame = main.getBoundingClientRect();
+    main.scrollTop += (box.top + box.height / 2) - (frame.top + frame.height / 2);
   }
 }
 
