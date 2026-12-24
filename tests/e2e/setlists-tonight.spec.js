@@ -6,7 +6,7 @@ import { openApp, putRecords, readStore } from './helpers.js';
 import {
   openSetlists, openSetlist, backToSetlists, setlistSongRow, setlistSongRows, setlistSongTitles,
   dragHandle, removeFromSetlist, mixText, mixToggle, suggestForm, suggestNote, suggestDone, suggestPreview, previewTitles,
-  suggestMode, suggest, addSuggested,
+  suggestMode, suggest, addSuggested, suggestToggle, openSuggest, suggestButton,
 } from './helpers-setlists.js';
 
 // Stores songs (partial fields, completed by makeSong) and returns { title: id }.
@@ -59,10 +59,16 @@ test.describe('Setlists: suggest', () => {
     await openSetlists(page);
     await openSetlist(page, 'Friday');
 
+    // One line under a list with songs until its heading is tapped.
     const form = suggestForm(page);
+    await expect(suggestToggle(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(form.getByLabel('How many')).toBeHidden();
+    expect((await form.boundingBox()).height).toBeLessThanOrEqual(52);
+    await expectTapTarget(suggestToggle(page));
+    await openSuggest(page);
     await expect(form.getByLabel('How many')).toHaveValue('10');
     await expectTapTarget(form.getByLabel('How many'));
-    await expectTapTarget(form.getByRole('button', { name: 'Suggest songs' }));
+    await expectTapTarget(suggestButton(page));
     await expect(mixText(page, 'genre')).toHaveText('Soul 1');
 
     // Mix it up: across every genre, whatever the list holds.
@@ -136,15 +142,16 @@ test.describe('Setlists: suggest', () => {
     await openSetlist(page, 'Friday');
 
     // A number outside 1 to 50 suggests nothing.
+    await openSuggest(page);
     await suggestForm(page).getByLabel('How many').fill('0');
-    await suggestForm(page).getByRole('button', { name: 'Suggest songs' }).click();
+    await suggestButton(page).click();
     await expect(suggestForm(page).getByRole('alert')).toHaveText('Enter how many songs to suggest, from 1 to 50.');
     await expect(suggestPreview(page)).toBeHidden();
     await expect(setlistSongRows(page)).toHaveCount(1);
 
     // Match this list (the default): the list is all Soul, and no Soul is left.
     await suggestForm(page).getByLabel('How many').fill('10');
-    await suggestForm(page).getByRole('button', { name: 'Suggest songs' }).click();
+    await suggestButton(page).click();
     await expect(suggestNote(page)).toHaveText(
       'Every song in this list\'s genres has been sung here already, or is in this setlist. Mix it up looks in every genre.',
     );
@@ -161,7 +168,7 @@ test.describe('Setlists: suggest', () => {
     await expect(setlistSongTitles(page)).toHaveText(['Valerie', ...found]);
 
     await suggestMode(page, 'Mix it up');
-    await suggestForm(page).getByRole('button', { name: 'Suggest songs' }).click();
+    await suggestButton(page).click();
     await expect(suggestNote(page)).toHaveText('Every song has been sung here already, or is in this setlist.');
     await expect(suggestPreview(page)).toBeHidden();
     await expect(setlistSongRows(page)).toHaveCount(4);
@@ -208,6 +215,7 @@ test.describe('Setlists: suggest', () => {
     // Match this list is chosen while the list has songs; the preview is all
     // Christmas, never a song already in the list, and nothing is added yet.
     const form = suggestForm(page);
+    await openSuggest(page);
     await expect(form.getByRole('radio', { name: 'Match this list' })).toBeChecked();
     await expect(form.getByRole('radio', { name: 'Mix it up' })).not.toBeChecked();
     await expect(form).toContainText('Songs never sung anywhere, in this list\'s mix of genres and decades.');

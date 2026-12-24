@@ -347,6 +347,15 @@ async function renderSetlist(id, message = '', focusId = null) {
     el('span', { class: 'visually-hidden', text: 'Tick' }),
     ' = in tonight\'s set');
 
+  // Tonight's set at the right of the top line, which stays put while the
+  // songs scroll: whose set + and ✓ change, and how many songs it has now.
+  // A tap opens that list in this one's place.
+  const tonightName = el('span', { class: 'tonight-name' });
+  const tonightBar = el('button', {
+    class: 'tonight-bar', type: 'button',
+    onclick: () => { if (tonight && tonight.id != null && !isTonight()) replaceScreen(() => renderSetlist(tonight.id)); },
+  }, el('span', { class: 'tonight-where', text: night.venue ? `Tonight at ${night.venue.name}` : 'Tonight\'s set' }), tonightName);
+
   // "Find songs" (R57, R75): the Songs scope with this list as the working
   // list at the venue chosen on Tonight, where + adds songs to it; tonight's
   // set stays as it is. With the actions, and in place of the songs while
@@ -645,21 +654,34 @@ async function renderSetlist(id, message = '', focusId = null) {
     el('label', {}, matchChoice, el('span', { text: 'Match this list' })),
     el('label', {}, spreadChoice, el('span', { text: 'Mix it up' })));
   const suggestHint = el('p', { class: 'muted hint' });
-  const suggestButton = el('button', { class: 'btn primary', type: 'submit', text: 'Suggest songs' });
+  const suggestButton = el('button', { class: 'btn primary', type: 'submit', text: 'Suggest' });
   const suggestError = el('p', { class: 'error', role: 'alert' });
   const suggestStatus = el('p', { class: 'status suggest-note', role: 'status' });
   // "Added 5 songs. Undo": stays until the list changes some other way.
   const doneLine = el('p', { class: 'status suggest-done', role: 'status' });
   const undoButton = el('button', { class: 'btn undo-add', type: 'button', text: 'Undo', onclick: undoAdd });
   // novalidate: an empty or out-of-range number gets an inline error instead of a bubble.
-  const suggestForm = el('form', { class: 'card stack suggest', 'aria-label': 'Suggest songs', novalidate: '' },
-    el('h3', { text: 'Suggest songs' }),
+  // One line until its heading is tapped (2026-12-23: open, it took a third
+  // of the screen under every list); a list with no songs starts with it open.
+  const suggestToggle = el('button', {
+    class: 'suggest-toggle', type: 'button', 'aria-expanded': 'false', onclick: () => showSuggest(suggestBody.hidden),
+  }, el('span', { text: 'Suggest songs' }), icon(ICONS.chevron, { size: 20 }));
+  const suggestBody = el('div', { class: 'stack suggest-body', hidden: '' },
     suggestHint,
     modeSwitch,
     el('div', { class: 'suggest-row' }, el('label', { text: 'How many' }, howMany), suggestButton),
     suggestError,
     suggestStatus,
     doneLine);
+  const suggestForm = el('form', { class: 'card suggest', 'aria-label': 'Suggest songs', novalidate: '' },
+    el('h3', {}, suggestToggle),
+    suggestBody);
+
+  function showSuggest(open) {
+    suggestBody.hidden = !open;
+    suggestToggle.setAttribute('aria-expanded', String(open));
+    if (!open && !preview.hidden) closePreview(false);
+  }
 
   // The preview, under the card: "Suggested · 5", each song with × to drop it, then Add these or Cancel.
   const previewHead = el('h3', { id: 'suggest-preview-head', tabindex: '-1' });
@@ -939,6 +961,13 @@ async function renderSetlist(id, message = '', focusId = null) {
     inSetLine.textContent = isTonight() ? 'This is tonight\'s set'
       : inList.length ? `${inTonight(inList, tonight)} of ${inList.length} in tonight's set` : '';
     makeTonightButton.hidden = isTonight();
+    const set = tonight && tonight.id != null ? tonight : null;
+    tonightBar.hidden = !set;
+    tonightBar.disabled = isTonight();
+    if (set) {
+      tonightName.textContent = isTonight() ? 'This list'
+        : `${set.name} · ${plural(setlistSongs(set, songsById).length, 'song', 'songs')}`;
+    }
     legend.hidden = !inList.length || isTonight();
     list.replaceChildren(...shown.map((song) => songRow(song, !!text)));
     if (inList.length && !shown.length) list.append(el('li', { class: 'muted no-match', text: `No songs in this list match “${text}”.` }));
@@ -1018,7 +1047,7 @@ async function renderSetlist(id, message = '', focusId = null) {
     findButton, renameButton, mergeButton, deleteButton);
 
   const root = el('div', { class: 'stack setlists-view' },
-    // The top line: back at the left, "Make this tonight's set" at the right.
+    // The top line: back at the left, tonight's set at the right.
     el('div', { class: 'list-topbar' },
       el('button', {
         class: 'back', type: 'button', 'aria-label': 'Back to Lists',
@@ -1027,14 +1056,15 @@ async function renderSetlist(id, message = '', focusId = null) {
           closeScreen(() => renderSetlists());
         },
       }, icon(CHEVRON_LEFT, { size: 20 }), 'Lists'),
-      makeTonightButton),
+      tonightBar),
     el('header', { class: 'list-head' },
       el('h2', { text: setlist.name }),
       el('p', { class: 'list-meta' },
         el('span', { class: 'label', text: venueLabel(setlist, venues) }), ' · ', countText),
       genreMix.line,
       decadeMix.line,
-      inSetLine),
+      inSetLine,
+      makeTonightButton),
     actions,
     mergeNote,
     editSlot,
@@ -1048,6 +1078,7 @@ async function renderSetlist(id, message = '', focusId = null) {
   viewEl.replaceChildren(root);
   viewEl.scrollTop = 0;
   drawSongs();
+  showSuggest(!setlistSongs(setlist, songsById).length);
   if (focusId != null) {
     const opener = list.querySelector(`[data-song-id="${focusId}"] .song-open`);
     if (opener) {

@@ -473,6 +473,20 @@ test.describe('Setlists', () => {
     await openSetlist(page, 'Crowd pleasers');
     await expect(inSetLine(page)).toHaveText('0 of 2 in tonight\'s set');
     await expect(tonightToggle(page, 'Dancing Queen')).toHaveText('+');
+    // The top line says whose set + adds to, and a tap on it opens that list.
+    const bar = page.locator('.tonight-bar');
+    await expect(bar).toHaveText('Tonight at The CrownCrown Saturdays · 1 song');
+    expect((await bar.boundingBox()).y).toBeLessThan((await make.boundingBox()).y);
+    await tonightToggle(page, 'Dancing Queen').click();
+    await expect(bar).toContainText('Crown Saturdays · 2 songs');
+    await tonightToggle(page, 'Dancing Queen').click();
+    await expect(bar).toContainText('Crown Saturdays · 1 song');
+    await bar.click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Crown Saturdays' })).toBeVisible();
+    await expect(bar).toHaveText('Tonight at The CrownThis list');
+    await expect(bar).toBeDisabled();
+    await backToSetlists(page);
+    await openSetlist(page, 'Crowd pleasers');
     const box = await make.boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.y).toBeLessThan((await page.getByRole('button', { name: 'Find songs', exact: true }).boundingBox()).y);

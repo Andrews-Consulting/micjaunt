@@ -75,6 +75,24 @@ test.describe('Setlists polish', () => {
     await expect(page.locator('html[data-kb]')).toHaveCount(0);
     await expect(page.locator('html[data-kb-form]')).toHaveCount(0);
     await expect(page.locator('#dock')).toBeVisible();
+
+    // "How many" at the end of the screen: brought into view by scrolling
+    // <main> alone, and once, so the page itself never moves (on an iPhone
+    // moving it set off a loop of scrolls, 2026-12-23) and a scroll by hand
+    // afterwards is left alone.
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Suggest songs', exact: true }).click();
+    const howMany = page.getByLabel('How many');
+    await howMany.focus();
+    await page.setViewportSize({ width: 390, height: 420 });
+    await expect(page.locator('html[data-kb-form]')).toHaveCount(1);
+    const field = await howMany.boundingBox();
+    expect(field.y).toBeGreaterThanOrEqual(0);
+    expect(field.y + field.height).toBeLessThanOrEqual(420);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.evaluate(() => { document.getElementById('view').scrollTop = 0; });
+    await page.evaluate(() => window.visualViewport.dispatchEvent(new Event('scroll')));
+    expect(await page.evaluate(() => document.getElementById('view').scrollTop)).toBe(0);
   });
 
   test('R16: the arrow keys on a song\'s handle move it, and the order survives a reload', async ({ page }) => {
@@ -350,7 +368,7 @@ test.describe('Setlists polish', () => {
     await openSetlist(page, 'Small');
     await expect(mixText(page, 'genre')).toHaveText('Pop 1 · Soul 1');
     await expect(mixText(page, 'decade')).toHaveText('1970s 1 · 2000s 1');
-    await expect(page.locator('.list-head').getByRole('button')).toHaveCount(0);
+    await expect(page.locator('.list-head .mix-line').getByRole('button')).toHaveCount(0);
 
     // An empty list has no mix lines.
     await backToSetlists(page);
